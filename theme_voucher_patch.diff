@@ -1,0 +1,11 @@
+--- theme_voucher.sh.original
++++ theme_voucher.sh
+@@ -85,7 +85,7 @@
+ check_voucher() {
+
+ 	# Strict Voucher Validation for shell escape prevention - Only alphanumeric (and dash character) allowed.
+-	if validation=$(echo -n $voucher | grep -E "^[a-zA-Z0-9-]{9}$"); then
++	if validation=$(echo -n $voucher | grep -E "^[a-zA-Z0-9]{8}$"); then
+ 		#echo "Voucher Validation successful, proceeding"
+ 		: #no-op
+ 	else
