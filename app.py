@@ -38,13 +38,14 @@ def generate_voucher_code():
 def append_voucher_to_file(code):
     """Append a voucher line to vouchers.txt in the openNDS CSV format.
 
-    Format: code,rate_down,rate_up,quota_down,quota_up,validity_minutes,first_punch
+    Format: code,rate_down,rate_up,quota_down,quota_up,validity_minutes,first_punch,use_count
     A first_punch of 0 means the voucher has not been used yet.
+    use_count starts at 0 and increments on each device login (max 4).
 
     Returns:
         (success: bool, error_message: str or None)
     """
-    line = f"{code},{RATE_DOWN},{RATE_UP},{QUOTA_DOWN},{QUOTA_UP},{VALIDITY_MINUTES},0\n"
+    line = f"{code},{RATE_DOWN},{RATE_UP},{QUOTA_DOWN},{QUOTA_UP},{VALIDITY_MINUTES},0,0\n"
 
     try:
         os.makedirs(os.path.dirname(VOUCHER_FILE), exist_ok=True)

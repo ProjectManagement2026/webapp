@@ -279,12 +279,18 @@ login_with_voucher() {
 
 check_voucher() {
 
+	# Maximum number of device logins per voucher
+	MAX_USES=4
+
+	# Track error type for user-facing messages
+	voucher_error=""
+
 	# Strict Voucher Validation for shell escape prevention - Only alphanumeric allowed.
 	if validation=$(echo -n $voucher | grep -E "^[a-zA-Z0-9]{8}$"); then
 		#echo "Voucher Validation successful, proceeding"
 		: #no-op
 	else
-		#echo "Invalid Voucher - Voucher must be alphanumeric of 8 chars."
+		voucher_error="invalid"
 		return 1
 	fi
 
@@ -308,18 +314,20 @@ check_voucher() {
 	#
 	##############################################################################################################################
 
+	# CSV format (8 fields): code,rate_down,rate_up,quota_down,quota_up,validity,first_punch,use_count
+	sed_pattern="([a-zA-Z0-9-]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+)"
+
 	output=$(grep $voucher $voucher_roll | head -n 1) # Store first occurence of voucher as variable
-	#echo "$output <br>" #Matched line
  	if [ $(echo -n $output | wc -w) -ge 1 ]; then
-		#echo "Voucher Found - Checking Validity <br>"
 		current_time=$(date +%s)
-		voucher_token=$(echo -n $output | sed -r "s#([a-zA-Z0-9-]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+)#\1#")
-		voucher_rate_down=$(echo -n $output | sed -r "s#([a-zA-Z0-9-]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+)#\2#")
-		voucher_rate_up=$(echo -n $output | sed -r "s#([a-zA-Z0-9-]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+)#\3#")
-		voucher_quota_down=$(echo -n $output | sed -r "s#([a-zA-Z0-9-]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+)#\4#")
-		voucher_quota_up=$(echo -n $output | sed -r "s#([a-zA-Z0-9-]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+)#\5#")
-		voucher_time_limit=$(echo -n $output | sed -r "s#([a-zA-Z0-9-]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+)#\6#")
-		voucher_first_punched=$(echo -n $output | sed -r "s#([a-zA-Z0-9-]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+),([0-9]+)#\7#")
+		voucher_token=$(echo -n $output | sed -r "s#$sed_pattern#\1#")
+		voucher_rate_down=$(echo -n $output | sed -r "s#$sed_pattern#\2#")
+		voucher_rate_up=$(echo -n $output | sed -r "s#$sed_pattern#\3#")
+		voucher_quota_down=$(echo -n $output | sed -r "s#$sed_pattern#\4#")
+		voucher_quota_up=$(echo -n $output | sed -r "s#$sed_pattern#\5#")
+		voucher_time_limit=$(echo -n $output | sed -r "s#$sed_pattern#\6#")
+		voucher_first_punched=$(echo -n $output | sed -r "s#$sed_pattern#\7#")
+		voucher_use_count=$(echo -n $output | sed -r "s#$sed_pattern#\8#")
 
 		# Set limits according to voucher
 		upload_rate=$voucher_rate_up
@@ -328,34 +336,39 @@ check_voucher() {
 		download_quota=$voucher_quota_down
 
 		if [ $voucher_first_punched -eq 0 ]; then
-			#echo "First Voucher Use"
-			# "Punch" the voucher by setting the timestamp to now
+			# First use - punch the voucher with timestamp and set use_count to 1
 			voucher_expiration=$(($current_time + $voucher_time_limit * 60))
-			# Override session length according to voucher
 			sessiontimeout=$voucher_time_limit
-			sed -i -r "s/($voucher.*,)(0)/\1$current_time/" $voucher_roll
+			# Delete old line and write updated line
+			sed -i "/$voucher/d" $voucher_roll
+			echo "$voucher_token,$voucher_rate_down,$voucher_rate_up,$voucher_quota_down,$voucher_quota_up,$voucher_time_limit,$current_time,1" >> $voucher_roll
 			return 0
 		else
-			#echo "Voucher Already Used, Checking validity <br>"
-			# Current timestamp <= than Punch Timestamp + Validity (minutes) * 60 secs/minute
+			# Voucher has been used before - check expiration
 			voucher_expiration=$(($voucher_first_punched + $voucher_time_limit * 60))
 
 			if [ $current_time -le $voucher_expiration ]; then
+				# Still within validity window - check use count
+				if [ $voucher_use_count -ge $MAX_USES ]; then
+					voucher_error="max_uses"
+					return 1
+				fi
 				time_remaining=$(( ($voucher_expiration - $current_time) / 60 ))
-				#echo "Voucher is still valid - You have $time_remaining minutes left <br>"
-				# Override session length according to voucher
 				sessiontimeout=$time_remaining
-				# Nothing to change in the roll
+				# Increment use count
+				new_count=$(($voucher_use_count + 1))
+				sed -i "/$voucher/d" $voucher_roll
+				echo "$voucher_token,$voucher_rate_down,$voucher_rate_up,$voucher_quota_down,$voucher_quota_up,$voucher_time_limit,$voucher_first_punched,$new_count" >> $voucher_roll
 				return 0
 			else
-				#echo "Voucher has expired, please try another one <br>"
-				# Delete expired voucher from roll
+				# Voucher has expired - delete from roll
 				sed -i "/$voucher/"d $voucher_roll
+				voucher_error="expired"
 				return 1
 			fi
 		fi
 	else
-		echo "<big-red>Voucher not found. Please check your code and try again.</big-red><br>"
+		voucher_error="not_found"
 		return 1
 	fi
 
@@ -423,10 +436,25 @@ voucher_validation() {
 			echo "$auth_fail"
 		fi
 	else
+		# Show specific error message based on failure type
+		if [ "$voucher_error" = "max_uses" ]; then
+			error_title="Device Limit Reached"
+			error_detail="This voucher has already been used on the maximum number of devices (4)."
+		elif [ "$voucher_error" = "expired" ]; then
+			error_title="Voucher Expired"
+			error_detail="This voucher has expired. Please use a new voucher."
+		elif [ "$voucher_error" = "not_found" ]; then
+			error_title="Voucher Not Found"
+			error_detail="The code you entered was not recognized. Please check your receipt and try again."
+		else
+			error_title="Invalid Voucher"
+			error_detail="Please enter a valid 8-character voucher code."
+		fi
+
 		echo "
 			<div class=\"success-msg\">
-				<big-red>Invalid Voucher</big-red>
-				<p style=\"color:#a89585;\">The code you entered was not recognized or has expired.</p>
+				<big-red>$error_title</big-red>
+				<p style=\"color:#a89585;\">$error_detail</p>
 				<form>
 					<input type=\"button\" VALUE=\"Try Again\" onClick=\"location.href='$originurl'\" >
 				</form>
