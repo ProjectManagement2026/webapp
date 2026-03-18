@@ -5,6 +5,7 @@ import random
 import string
 import os
 from datetime import datetime
+from datetime import timedelta
 from flask import Flask, render_template, jsonify
 
 app = Flask(__name__)
@@ -82,6 +83,19 @@ def generate():
             "status": "error",
             "message": error
         }), 500
+
+
+@app.route("/receipt/<voucher>")
+def receipt(voucher):
+    """Render an HTML receipt with the voucher code and expiration."""
+    now = datetime.now()
+    expires_at = now + timedelta(minutes=VALIDITY_MINUTES)
+    return render_template("receipt.html",
+        voucher_code=voucher,
+        transaction_date=now.strftime("%b %d, %Y %I:%M %p"),
+        expires_at=expires_at.strftime("%b %d, %Y %I:%M %p"),
+        order_number=now.strftime("%f")[:3]
+    )
 
 
 @app.route("/status")

@@ -156,6 +156,9 @@
                     atEl.textContent = 'Generated: ' + data.timestamp;
                     display.classList.add('visible');
 
+                    // Open receipt in a new tab
+                    window.open('/receipt/' + data.voucher, '_blank');
+
                     history.unshift(data.voucher + '  (' + data.timestamp + ')');
                     updateHistory();
                 } else {

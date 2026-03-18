@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt - {{ voucher_code }}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .receipt {
+            background: #fff;
+            max-width: 520px;
+            width: 100%;
+            padding: 48px 40px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+
+        .cafe-name {
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 28px;
+            font-weight: bold;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+        }
+
+        .address-badge {
+            display: inline-block;
+            background: #333;
+            color: #fff;
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 12px;
+            padding: 4px 14px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+
+        .address-badge::before {
+            content: "\25CF ";
+            font-size: 8px;
+            vertical-align: middle;
+        }
+
+        .thank-you {
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 16px;
+            font-weight: bold;
+            color: #1a1a1a;
+            margin-bottom: 20px;
+        }
+
+        /* Items table */
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 8px;
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+        }
+
+        .items-table th {
+            font-size: 13px;
+            font-weight: bold;
+            color: #555;
+            text-align: left;
+            padding: 8px 0;
+            border-bottom: 1px solid #c8956b;
+        }
+
+        .items-table th:last-child {
+            text-align: right;
+        }
+
+        .items-table td {
+            font-size: 13px;
+            color: #1a1a1a;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .items-table td:last-child {
+            text-align: right;
+        }
+
+        /* Totals */
+        .separator {
+            border: none;
+            height: 1px;
+            background: #c8956b;
+            margin: 16px 0;
+        }
+
+        .totals {
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 13px;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .totals-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+        }
+
+        .totals-row.total {
+            font-weight: bold;
+            font-size: 14px;
+            color: #1a1a1a;
+        }
+
+        /* Payment info */
+        .payment-info {
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 12px;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .payment-info .label {
+            color: #666;
+        }
+
+        .payment-info .value {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .payment-line {
+            padding: 2px 0;
+        }
+
+        /* WiFi section */
+        .wifi-section {
+            margin-top: 28px;
+        }
+
+        .wifi-password {
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 22px;
+            font-weight: bold;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+
+        .wifi-password .code {
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.1em;
+        }
+
+        .wifi-expires {
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+            font-size: 17px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: #fff;
+                padding: 0;
+            }
+            .receipt {
+                box-shadow: none;
+                padding: 20px;
+                max-width: 100%;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+
+        /* Print button */
+        .print-btn {
+            display: block;
+            margin: 24px auto 0;
+            background: #333;
+            color: #fff;
+            border: none;
+            padding: 10px 32px;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Helvetica Neue', 'Arial', sans-serif;
+        }
+
+        .print-btn:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt">
+        <div class="cafe-name">Leopard Cafe</div>
+        <div class="address-badge">525 Huntington Avenue</div>
+
+        <div class="thank-you">Thank you for your purchase!</div>
+
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>Large Coffee</td><td>1</td><td>$4.50</td></tr>
+                <tr><td>Bacon Egg and Cheese</td><td>1</td><td>$5.00</td></tr>
+                <tr><td>Croissant</td><td>2</td><td>$3.00</td></tr>
+                <tr><td>Tomato Soup</td><td>1</td><td>$4.25</td></tr>
+            </tbody>
+        </table>
+
+        <hr class="separator">
+
+        <div class="totals">
+            <div class="totals-row"><span>Subtotal</span><span>$16.75</span></div>
+            <div class="totals-row"><span>Tax Rate (6%)</span><span>$1.01</span></div>
+            <div class="totals-row total"><span>Total</span><span>$17.76</span></div>
+        </div>
+
+        <hr class="separator">
+
+        <div class="payment-info">
+            <div class="payment-line">Card: XXXXXXXX4001</div>
+            <div class="payment-line">
+                <span class="label">Transaction Date</span>
+                <span class="value">{{ transaction_date }}</span>
+            </div>
+            <div class="payment-line">
+                <span class="label">Order#</span>
+                <span class="value">{{ order_number }}</span>
+            </div>
+        </div>
+
+        <div class="wifi-section">
+            <div class="wifi-password">Your Wi-Fi Password is: <span class="code">{{ voucher_code }}</span></div>
+            <div class="wifi-expires">Expires at: {{ expires_at }}</div>
+        </div>
+
+        <button class="print-btn no-print" onclick="window.print()">Print Receipt</button>
+    </div>
+</body>
+</html>
